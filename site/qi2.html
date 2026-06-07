@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>小米金沙江充电宝 Qi2.2 控制</title>
+        <style>
+            :root {
+                --bg: #1a1b26;
+                --card: #24283b;
+                --card-hover: #2a3048;
+                --text: #a9b1d6;
+                --text-bright: #c0caf5;
+                --accent: #7aa2f7;
+                --accent-hover: #bb9af7;
+                --success: #73daca;
+                --danger: #f7768e;
+                --border: #414868;
+            }
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                background: var(--bg);
+                color: var(--text);
+                font-family:
+                    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                    "Helvetica Neue", Arial, sans-serif;
+                min-height: 100vh;
+                padding: 40px 20px;
+            }
+            .container {
+                max-width: 900px;
+                margin: 0 auto;
+            }
+            h1 {
+                color: var(--text-bright);
+                font-size: 28px;
+                margin-bottom: 8px;
+            }
+            .subtitle {
+                color: var(--text);
+                font-size: 14px;
+                margin-bottom: 24px;
+                opacity: 0.8;
+            }
+            .status-badge {
+                display: inline-block;
+                padding: 4px 12px;
+                border-radius: 12px;
+                font-size: 12px;
+                font-weight: 600;
+                margin-left: 8px;
+            }
+            .status-ok {
+                background: rgba(114, 221, 202, 0.15);
+                color: var(--success);
+            }
+            .status-off {
+                background: rgba(247, 118, 142, 0.15);
+                color: var(--danger);
+            }
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+                gap: 16px;
+                margin-bottom: 24px;
+            }
+            .card {
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 20px;
+            }
+            .card-title {
+                font-size: 12px;
+                color: var(--text);
+                opacity: 0.7;
+                margin-bottom: 8px;
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+            .card-value {
+                font-size: 18px;
+                color: var(--text-bright);
+                font-weight: 600;
+                word-break: break-all;
+            }
+            .card-value .on {
+                color: var(--success);
+            }
+            .card-value .off {
+                color: var(--danger);
+            }
+            .btn-group {
+                display: flex;
+                gap: 12px;
+                flex-wrap: wrap;
+                margin-bottom: 24px;
+            }
+            .btn {
+                flex: 1;
+                min-width: 120px;
+                padding: 12px 20px;
+                border: none;
+                border-radius: 8px;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all 0.2s;
+                color: #fff;
+                background: var(--card);
+                border: 1px solid var(--border);
+            }
+            .btn:hover:not(:disabled) {
+                background: var(--card-hover);
+                transform: translateY(-1px);
+            }
+            .btn:active:not(:disabled) {
+                transform: translateY(0);
+            }
+            .btn:disabled {
+                opacity: 0.4;
+                cursor: not-allowed;
+            }
+            .btn-primary {
+                background: var(--accent);
+                border-color: var(--accent);
+            }
+            .btn-primary:hover:not(:disabled) {
+                background: var(--accent-hover);
+                border-color: var(--accent-hover);
+            }
+            .btn-success {
+                background: var(--success);
+                border-color: var(--success);
+                color: var(--bg);
+            }
+            .btn-danger {
+                background: var(--danger);
+                border-color: var(--danger);
+            }
+            .result {
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 16px 20px;
+                margin-bottom: 24px;
+                font-size: 14px;
+                color: var(--text-bright);
+                min-height: 48px;
+                display: flex;
+                align-items: center;
+            }
+            .result.empty {
+                color: var(--text);
+                opacity: 0.5;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+                margin-bottom: 24px;
+            }
+            th,
+            td {
+                padding: 10px 12px;
+                text-align: left;
+                border-bottom: 1px solid var(--border);
+            }
+            th {
+                color: var(--text);
+                opacity: 0.7;
+                font-weight: 500;
+                font-size: 12px;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+            td {
+                color: var(--text-bright);
+                font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+            }
+            .section-title {
+                font-size: 16px;
+                color: var(--text-bright);
+                font-weight: 600;
+                margin-bottom: 16px;
+                margin-top: 24px;
+            }
+            .log-table {
+                max-height: 300px;
+                overflow-y: auto;
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+            }
+            .log-table table {
+                margin-bottom: 0;
+            }
+            .log-table th {
+                position: sticky;
+                top: 0;
+                background: var(--card);
+                z-index: 1;
+            }
+            .out-dir {
+                color: var(--accent);
+            }
+            .in-dir {
+                color: var(--success);
+            }
+            .tips {
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 20px;
+                font-size: 13px;
+                line-height: 1.8;
+            }
+            .tips li {
+                margin-left: 18px;
+                margin-bottom: 4px;
+            }
+            .tips code {
+                background: rgba(122, 162, 247, 0.15);
+                color: var(--accent);
+                padding: 2px 6px;
+                border-radius: 4px;
+                font-family: monospace;
+                font-size: 12px;
+            }
+            .protocol-ref {
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                padding: 20px;
+                margin-bottom: 24px;
+            }
+            .protocol-ref table {
+                margin-bottom: 0;
+            }
+            .protocol-ref th,
+            .protocol-ref td {
+                font-family: "SFMono-Regular", Consolas, Menlo, monospace;
+                font-size: 13px;
+            }
+            .protocol-ref td:first-child {
+                color: var(--text);
+            }
+            .protocol-ref td:nth-child(2) {
+                color: var(--accent);
+            }
+            .protocol-ref td:nth-child(3) {
+                color: var(--success);
+            }
+            .protocol-ref td:nth-child(4) {
+                color: var(--text-bright);
+                font-family: inherit;
+            }
+            #webhid-status {
+                float: right;
+                font-size: 12px;
+                padding: 4px 10px;
+                border-radius: 6px;
+                background: rgba(114, 221, 202, 0.15);
+                color: var(--success);
+            }
+            #webhid-status.unavailable {
+                background: rgba(247, 118, 142, 0.15);
+                color: var(--danger);
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>
+                小米金沙江行動電源 Qi2.2 控制
+                <span id="webhid-status">WebHID 可用</span>
+            </h1>
+            <div
+                class="subtitle"
+                style="
+                    background: rgba(122, 162, 247, 0.1);
+                    border: 1px solid var(--accent);
+                    border-radius: 8px;
+                    padding: 12px 16px;
+                    margin-bottom: 20px;
+                "
+            >
+                <strong>使用步驟：</strong> 1️⃣ 用 USB-C 資料線連接電腦 → 2️⃣
+                連續快速按電源鍵 <strong></strong>8 次</strong> → 3️⃣ 點選「連接裝置」→ 4️⃣
+                點選「開啟 Qi2.2」
+            </div>
+            <p class="subtitle">
+                連接 <code>WPB1025S</code> 後，可開啟、關閉和查詢 Qi2.2 / 25W
+                模式。
+            </p>
+
+            <div class="grid">
+                <div class="card">
+                    <div class="card-title">裝置</div>
+                    <div class="card-value" id="device-info">未連接</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">Qi2.2 狀態</div>
+                    <div class="card-value" id="qi2-status">--</div>
+                </div>
+                <div class="card">
+                    <div class="card-title">最近結果</div>
+                    <div class="card-value" id="last-result">--</div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button
+                    class="btn btn-primary"
+                    id="btn-connect"
+                    onclick="connectDevice()"
+                >
+                    連接裝置
+                </button>
+                <button
+                    class="btn"
+                    id="btn-query"
+                    onclick="queryStatus()"
+                    disabled
+                >
+                    查詢狀態
+                </button>
+                <button
+                    class="btn btn-success"
+                    id="btn-on"
+                    onclick="enableQi2()"
+                    disabled
+                >
+                    開啟 Qi2.2
+                </button>
+                <button
+                    class="btn btn-danger"
+                    id="btn-off"
+                    onclick="disableQi2()"
+                    disabled
+                >
+                    關閉 Qi2.2
+                </button>
+            </div>
+
+            <div class="result empty" id="current-status">目前狀態：未連接</div>
+
+            <div class="section-title">結果對照</div>
+            <div class="protocol-ref">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>操作</th>
+                            <th>傳送</th>
+                            <th>期望回應</th>
+                            <th>含義</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>開啟</td>
+                            <td>A5 06 01 01 DE</td>
+                            <td>A5 16 01 00 7B</td>
+                            <td>設定成功</td>
+                        </tr>
+                        <tr>
+                            <td>關閉</td>
+                            <td>A5 06 01 00 D9</td>
+                            <td>A5 16 01 00 7B</td>
+                            <td>設定成功</td>
+                        </tr>
+                        <tr>
+                            <td>查詢</td>
+                            <td>A5 07 00 E3</td>
+                            <td>A5 17 02 00 00 CD</td>
+                            <td>目前關閉</td>
+                        </tr>
+                        <tr>
+                            <td>查詢</td>
+                            <td>A5 07 00 E3</td>
+                            <td>A5 17 02 00 01 CA</td>
+                            <td>目前開啟</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section-title">使用提示</div>
+            <div class="tips">
+                <ul>
+                    <li>
+                        請使用 <strong>Chrome</strong> 或支援
+                        <strong>WebHID</strong> 的 Chromium 瀏覽器。
+                    </li>
+                    <li>
+                        頁面需要從 <code>localhost</code> 或
+                        <strong>HTTPS</strong>
+                        開啟，直接雙擊本地檔案可能不可用。
+                    </li>
+                    <li>
+                        連接裝置前，請連續快速按
+                        <strong>8 次</strong
+                        >行動電源上的按鍵，進入資料傳輸模式。
+                    </li>
+                    <li>
+                        若出現
+                        <code>NO_RESPONSE</code>，重新整理頁面後重新連接裝置。
+                    </li>
+                    <li>參考來源：<code>Rednote ID: 1526804696</code></li>
+                </ul>
+            </div>
+
+            <div class="section-title">通訊記錄</div>
+            <div class="log-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>方向</th>
+                            <th>命令</th>
+                            <th>長度</th>
+                            <th>Payload</th>
+                            <th>CRC</th>
+                            <th>說明</th>
+                            <th>短幀</th>
+                        </tr>
+                    </thead>
+                    <tbody id="log-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <script>
+            const HEAD = 0xa5;
+            const FRAME_SIZE = 32;
+            const CMD_SET_QI2 = 0x06;
+            const CMD_GET_QI2_STATUS = 0x07;
+            const RESP_SET_QI2 = 0x16;
+            const RESP_QI2_STATUS = 0x17;
+
+            let device = null;
+            let logCounter = 0;
+
+            function crc8(data) {
+                let crc = 0;
+                for (let byte of data) {
+                    crc ^= byte;
+                    for (let i = 0; i < 8; i++) {
+                        if (crc & 0x80) crc = ((crc << 1) ^ 0x07) & 0xff;
+                        else crc = (crc << 1) & 0xff;
+                    }
+                }
+                return crc;
+            }
+
+            function buildPacket(cmd, payload = []) {
+                const frame = [HEAD, cmd, payload.length, ...payload];
+                frame.push(crc8(frame));
+                while (frame.length < FRAME_SIZE) frame.push(0);
+                return new Uint8Array(frame);
+            }
+
+            function parseResponse(data) {
+                if (data.length < 4 || data[0] !== HEAD) return null;
+                const cmd = data[1],
+                    len = data[2];
+                const payload = data.slice(3, 3 + len);
+                const crc = data[3 + len];
+                const calcCrc = crc8(data.slice(0, 3 + len));
+                const crcOk = crc === calcCrc;
+                const shortFrame = data
+                    .slice(0, Math.min(4 + len, 8))
+                    .map((b) => b.toString(16).padStart(2, "0").toUpperCase())
+                    .join(" ");
+                let desc = "";
+                let payloadStr = payload
+                    .map((b) => b.toString(16).padStart(2, "0").toUpperCase())
+                    .join(" ");
+                if (payloadStr === "") payloadStr = "00";
+                if (cmd === RESP_SET_QI2)
+                    desc = payload[0] === 0 ? "設定成功" : "設定失敗";
+                else if (cmd === RESP_QI2_STATUS)
+                    desc =
+                        (payload.length > 1 ? payload[1] : payload[0]) === 1
+                            ? "狀態 ON"
+                            : "狀態 OFF";
+                else desc = `回應 0x${cmd.toString(16).padStart(2, "0")}`;
+                return {
+                    cmd: `0x${cmd.toString(16).padStart(2, "0")}`,
+                    len,
+                    payload: payloadStr,
+                    crc: crcOk ? "OK" : `ERR`,
+                    desc,
+                    shortFrame,
+                };
+            }
+
+            function logEntry(dir, raw, desc, shortFrame) {
+                logCounter++;
+                const tbody = document.getElementById("log-body");
+                const tr = document.createElement("tr");
+                const dirClass = dir === "OUT" ? "out-dir" : "in-dir";
+                let cmdHex = "0x--",
+                    len = "-",
+                    payload = "--",
+                    crc = "--";
+                if (raw.length >= 3) {
+                    cmdHex = `0x${raw[1].toString(16).padStart(2, "0")}`;
+                    len = raw[2];
+                    const pl = raw.slice(3, 3 + len);
+                    payload = pl.length
+                        ? pl
+                              .map((b) =>
+                                  b.toString(16).padStart(2, "0").toUpperCase(),
+                              )
+                              .join(" ")
+                        : "00";
+                    crc = raw[3 + len]
+                        .toString(16)
+                        .padStart(2, "0")
+                        .toUpperCase();
+                }
+                tr.innerHTML = `<td>${logCounter}</td><td class="${dirClass}">${dir}</td><td>${cmdHex}</td><td>${len}</td><td>${payload}</td><td>${crc}</td><td>${desc}</td><td>${
+                    shortFrame ||
+                    raw
+                        .slice(0, 8)
+                        .map((b) =>
+                            b.toString(16).padStart(2, "0").toUpperCase(),
+                        )
+                        .join(" ")
+                }</td>`;
+                tbody.appendChild(tr);
+                tbody.parentElement.parentElement.scrollTop =
+                    tbody.parentElement.parentElement.scrollHeight;
+            }
+
+            function updateStatus(msg) {
+                document.getElementById("current-status").textContent = msg;
+                document
+                    .getElementById("current-status")
+                    .classList.remove("empty");
+            }
+
+            function setConnected(connected) {
+                const ids = ["btn-connect", "btn-query", "btn-on", "btn-off"];
+                const [btnConnect, btnQuery, btnOn, btnOff] = ids.map((id) =>
+                    document.getElementById(id),
+                );
+                if (connected) {
+                    btnConnect.textContent = "中斷連接";
+                    btnConnect.onclick = disconnectDevice;
+                    [btnQuery, btnOn, btnOff].forEach(
+                        (b) => (b.disabled = false),
+                    );
+                } else {
+                    btnConnect.textContent = "連接裝置";
+                    btnConnect.onclick = connectDevice;
+                    [btnQuery, btnOn, btnOff].forEach(
+                        (b) => (b.disabled = true),
+                    );
+                    document.getElementById("device-info").textContent =
+                        "未連接";
+                    document.getElementById("qi2-status").innerHTML = "--";
+                    document.getElementById("last-result").textContent = "--";
+                    updateStatus("目前狀態：未連接");
+                    device = null;
+                }
+            }
+
+            async function connectDevice() {
+                if (!navigator.hid) {
+                    alert("WebHID 不可用。請使用 Chrome 或 Edge 瀏覽器。");
+                    return;
+                }
+                try {
+                    const devices = await navigator.hid.requestDevice({
+                        filters: [{ vendorId: 0x2717 }, { vendorId: 0x1a86 }],
+                    });
+                    if (!devices.length) {
+                        updateStatus("目前狀態：未選擇裝置");
+                        return;
+                    }
+                    device = devices[0];
+                    await device.open();
+                    document.getElementById("device-info").textContent =
+                        `XiaomiPowerBank · VID ${device.vendorId.toString(16).toUpperCase()} · PID ${device.productId.toString(16).toUpperCase()}`;
+                    updateStatus("目前狀態：已連接");
+                    setConnected(true);
+                    await queryStatus();
+                } catch (err) {
+                    updateStatus(`目前狀態：連線失敗 — ${err.message}`);
+                    console.error(err);
+                }
+            }
+
+            async function disconnectDevice() {
+                if (device) {
+                    try {
+                        await device.close();
+                    } catch (e) {}
+                }
+                setConnected(false);
+            }
+
+            async function sendCommand(cmd, payload, desc) {
+                if (!device || !device.opened) {
+                    updateStatus("目前狀態：裝置未連接");
+                    return null;
+                }
+                const packet = buildPacket(cmd, payload);
+                try {
+                    await device.sendReport(0, packet);
+                    logEntry("OUT", packet, desc, null);
+                    await new Promise((r) => setTimeout(r, 300));
+                    const resp = await device.receiveInputReport(0);
+                    if (resp && resp.data) {
+                        const data = new Uint8Array(resp.data.buffer);
+                        const parsed = parseResponse(data);
+                        if (parsed) {
+                            logEntry(
+                                "IN",
+                                data,
+                                parsed.desc,
+                                parsed.shortFrame,
+                            );
+                            return parsed;
+                        } else {
+                            logEntry("IN", data, "解析失敗", null);
+                            return null;
+                        }
+                    }
+                    return null;
+                } catch (err) {
+                    logEntry("OUT", packet, `傳送失敗: ${err.message}`, null);
+                    updateStatus(`目前狀態：傳送失敗 — ${err.message}`);
+                    return null;
+                }
+            }
+
+            async function queryStatus() {
+                const result = await sendCommand(
+                    CMD_GET_QI2_STATUS,
+                    [],
+                    "傳送查詢",
+                );
+                if (result) {
+                    const isOn = result.desc.includes("ON");
+                    const statusHtml = isOn
+                        ? '<span class="on">ON</span> <span class="status-badge status-ok">已開啟</span>'
+                        : '<span class="off">OFF</span> <span class="status-badge status-off">已關閉</span>';
+                    document.getElementById("qi2-status").innerHTML =
+                        statusHtml;
+                    document.getElementById("last-result").textContent = isOn
+                        ? "ON"
+                        : "OFF";
+                    updateStatus(`目前狀態：${isOn ? "ON" : "OFF"}`);
+                } else {
+                    updateStatus("目前狀態：無回應");
+                }
+            }
+
+            async function enableQi2() {
+                const result = await sendCommand(
+                    CMD_SET_QI2,
+                    [0x01],
+                    "開啟 Qi2.2",
+                );
+                if (result) {
+                    const ok = result.desc.includes("成功");
+                    document.getElementById("last-result").textContent = ok
+                        ? "開啟成功"
+                        : "開啟失敗";
+                    updateStatus(
+                        ok ? "目前狀態：開啟成功" : "目前狀態：開啟失敗",
+                    );
+                    if (ok) {
+                        await new Promise((r) => setTimeout(r, 200));
+                        await queryStatus();
+                    }
+                } else {
+                    updateStatus("目前狀態：無回應");
+                }
+            }
+
+            async function disableQi2() {
+                const result = await sendCommand(
+                    CMD_SET_QI2,
+                    [0x00],
+                    "關閉 Qi2.2",
+                );
+                if (result) {
+                    const ok = result.desc.includes("成功");
+                    document.getElementById("last-result").textContent = ok
+                        ? "關閉成功"
+                        : "關閉失敗";
+                    updateStatus(
+                        ok ? "目前狀態：關閉成功" : "目前狀態：關閉失敗",
+                    );
+                    if (ok) {
+                        await new Promise((r) => setTimeout(r, 200));
+                        await queryStatus();
+                    }
+                } else {
+                    updateStatus("目前狀態：無回應");
+                }
+            }
+
+            if (!navigator.hid) {
+                document.getElementById("webhid-status").textContent =
+                    "WebHID 不可用";
+                document
+                    .getElementById("webhid-status")
+                    .classList.add("unavailable");
+                document.getElementById("btn-connect").disabled = true;
+            }
+        </script>
+    </body>
+</html>
